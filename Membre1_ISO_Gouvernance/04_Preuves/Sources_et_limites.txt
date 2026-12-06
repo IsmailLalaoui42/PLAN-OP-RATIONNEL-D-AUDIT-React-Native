@@ -1,0 +1,10 @@
+P1 | Plan opérationnel (p. 1–4) | Plan_Audit_React_Native_3_Semaines(1).pdf
+P2 | Grille pédagogique édition 2013 | grille_autodiagnostic_ISO_27001_VF(1).xlsx
+S1 | Résultats statiques M2 | https://github.com/IsmailLalaoui42/PLAN-OP-RATIONNEL-D-AUDIT-React-Native/blob/main/Membre2_Audit_Statique/livrables/donnees_sast.json
+S2 | Résultats dynamiques M3 | https://github.com/IsmailLalaoui42/PLAN-OP-RATIONNEL-D-AUDIT-React-Native/blob/main/Membre3_Audit_Dynamique/livrables/donnees_audit.json
+S3 | Registre des risques M3 | https://github.com/IsmailLalaoui42/PLAN-OP-RATIONNEL-D-AUDIT-React-Native/blob/main/Membre3_Audit_Dynamique/livrables/risques_et_plan.json
+S4 | Dépôt application (tag v2.46.0) | https://github.com/mattermost/mattermost-mobile/tree/v2.46.0
+S5 | Preuves M2 | https://github.com/IsmailLalaoui42/PLAN-OP-RATIONNEL-D-AUDIT-React-Native/tree/main/Membre2_Audit_Statique/04_Preuves
+S6 | Preuves M3 | https://github.com/IsmailLalaoui42/PLAN-OP-RATIONNEL-D-AUDIT-React-Native/tree/main/Membre3_Audit_Dynamique/04_Preuves
+
+Les constats sont synthétisés des JSON M2/M3 et de l’arbre Git. Les captures restent dans leurs dossiers sources ; aucun nouveau test ni recalcul des empreintes. Les liens main peuvent évoluer. SAST-STO-01/01_jeton_keystore.txt est mentionné dans le JSON mais absent de l’arbre main consulté.
