@@ -34,9 +34,9 @@ Référentiels : OWASP MASVS 2.x et MASTG pour les tests techniques ; grille ISO
 | 01 Charte d'audit | [`Membre1_ISO_Gouvernance/01_Charte_Audit.pdf`](Membre1_ISO_Gouvernance/01_Charte_Audit.pdf) |
 | 02 Grille ISO 27001 complétée | [`Membre1_ISO_Gouvernance/05_Grille_ISO_27001.xlsx`](Membre1_ISO_Gouvernance/05_Grille_ISO_27001.xlsx) et la matrice justifiée [`03_Matrice_ISO.xlsx`](Membre1_ISO_Gouvernance/03_Matrice_ISO.xlsx) |
 | 03 Registre des constats | [`Membre1_ISO_Gouvernance/06_Registre_Constats_Consolide.xlsx`](Membre1_ISO_Gouvernance/06_Registre_Constats_Consolide.xlsx) (36 entrées) |
-| 04 Preuves | [`Membre2_Audit_Statique/04_Preuves/`](Membre2_Audit_Statique/04_Preuves/) et [`Membre3_Audit_Dynamique/04_Preuves/`](Membre3_Audit_Dynamique/04_Preuves/), chacun avec un `MANIFEST.csv` (horodatage, commande, SHA-256) ; index commun dans [`Membre1_ISO_Gouvernance/04_Preuves/`](Membre1_ISO_Gouvernance/04_Preuves/) |
-| 05 Rapport final | [`Membre1_ISO_Gouvernance/10_Rapport_Final_Consolide.pdf`](Membre1_ISO_Gouvernance/10_Rapport_Final_Consolide.pdf) |
-| 06 Soutenance | Diapos 1–3 : [`Membre1_ISO_Gouvernance/12_Soutenance_Membre1.pdf`](Membre1_ISO_Gouvernance/12_Soutenance_Membre1.pdf) ; diapos 4–5 : [`Membre2_Audit_Statique/12_Soutenance_Membre2.pdf`](Membre2_Audit_Statique/12_Soutenance_Membre2.pdf) ; diapos 6–8 : Membre 3 (à ajouter) |
+| 04 Preuves | [`Membre2_Audit_Statique/04_Preuves/`](Membre2_Audit_Statique/04_Preuves/) et [`Membre3_Audit_Dynamique/04_Preuves/`](Membre3_Audit_Dynamique/04_Preuves/), chacun avec un `MANIFEST.csv` (horodatage, commande, SHA-256 ; état d'intégrité des preuves DAST dans [`NOTE_INTEGRITE.md`](Membre3_Audit_Dynamique/04_Preuves/NOTE_INTEGRITE.md)) ; index commun dans [`Membre1_ISO_Gouvernance/04_Preuves/`](Membre1_ISO_Gouvernance/04_Preuves/) |
+| 05 Rapport final | [`05_Rapport_Final.pdf`](05_Rapport_Final.pdf) (58 pages, source LaTeX dans [`05_Rapport_Source/`](05_Rapport_Source/), à compiler avec XeLaTeX) ; version intermédiaire : [`Membre1_ISO_Gouvernance/10_Rapport_Final_Consolide.pdf`](Membre1_ISO_Gouvernance/10_Rapport_Final_Consolide.pdf) |
+| 06 Soutenance | [`06_Soutenance.pdf`](06_Soutenance.pdf) (8 diapositives). Parties et scripts : [M1](Membre1_ISO_Gouvernance/12_Script_Soutenance.md) diapos 1–3, [M2](Membre2_Audit_Statique/12_Script_Soutenance.md) diapos 4–5, [M3](Membre3_Audit_Dynamique/12_Script_Soutenance.md) diapos 6–8 |
 
 Autres pièces : inventaire des actifs, risques et plan d'action, synthèse de conformité, déclaration d'applicabilité pédagogique ([`Membre1_ISO_Gouvernance/`](Membre1_ISO_Gouvernance/)) ; tableaux de bord HTML ([M1](Membre1_ISO_Gouvernance/11_Tableau_de_Bord.html), [M3](Membre3_Audit_Dynamique/livrables/tableau_de_bord.html)) ; données brutes au format JSON ([SAST](Membre2_Audit_Statique/livrables/donnees_sast.json), [DAST](Membre3_Audit_Dynamique/livrables/donnees_audit.json), [risques](Membre3_Audit_Dynamique/livrables/risques_et_plan.json)).
 
@@ -83,6 +83,9 @@ Aucun secret n'est versionné : la PKI de laboratoire et les comptes de test son
 ```
 .
 ├── Plan_Audit_React_Native_3_Semaines.pdf   # Plan opérationnel fourni
+├── 05_Rapport_Final.pdf                     # Rapport final consolidé
+├── 05_Rapport_Source/                       # Source LaTeX du rapport (XeLaTeX)
+├── 06_Soutenance.pdf                        # Soutenance complète (diapos 1–8)
 ├── Membre1_ISO_Gouvernance/                 # Charte, actifs, matrice et grille ISO, registre, risques, rapport final
 ├── Membre2_Audit_Statique/                  # Inventaire, sorties d'outils, preuves SAST, constats JSON, scripts
 └── Membre3_Audit_Dynamique/                 # Banc d'essai, preuves DAST, constats, risques et plan correctif

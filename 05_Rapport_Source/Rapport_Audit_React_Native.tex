@@ -1,0 +1,1446 @@
+\documentclass[12pt,a4paper,openany]{report}
+\input{preambule}
+
+\begin{document}
+
+% ======================= PAGE DE GARDE =======================
+\begin{titlepage}
+\centering
+\includegraphics[width=0.55\textwidth]{img/logo_ensa.png}\par\vspace{1cm}
+{\large\textbf{Université Sultan Moulay Slimane}}\par
+École Nationale des Sciences Appliquées\par
+Béni Mellal\par\vspace{0.8cm}
+Cycle Ingénieur\par
+Intelligence Artificielle et Cybersécurité\par\vspace{1cm}
+{\color{navy}\rule{\textwidth}{1pt}}\par\vspace{0.6cm}
+{\color{navy}\fontsize{24}{30}\selectfont\bfseries Audit de sécurité des applications\\ mobiles basées sur React Native\par}\vspace{0.6cm}
+{\color{teal}\Large Étude de cas : Mattermost Mobile\par}\vspace{0.5cm}
+{\large Analyse technique et auto-diagnostic de conformité \isoed{2013}\par}\vspace{0.5cm}
+{\color{navy}\rule{\textwidth}{1pt}}\par\vspace{1cm}
+{\large\textbf{Module :}}\par
+Compliance et Gouvernance International\par\vspace{1.2cm}
+\begin{minipage}[t]{0.48\textwidth}
+\textbf{Réalisé par :}\par\vspace{0.2cm}
+Ikram TIFARDINE\\ Nada ELAALI\\ Ismail LAALAOUI RACHIDI
+\end{minipage}\hfill
+\begin{minipage}[t]{0.48\textwidth}\raggedleft
+\textbf{Encadré par :}\par\vspace{0.2cm}
+Pr. Abdelhadi ZINEDDINE
+\end{minipage}
+\vfill
+Année universitaire 2026--2027
+\end{titlepage}
+
+\pagenumbering{roman}
+
+% ======================= RÉSUMÉ =======================
+\chapter*{Résumé}
+\addcontentsline{toc}{chapter}{Résumé}
+Les applications mobiles occupent une place importante dans les échanges professionnels. Elles manipulent régulièrement des informations sensibles, notamment des identifiants, des messages et des données de session. Leur sécurisation représente donc un enjeu à la fois technique et organisationnel.
+
+Ce projet porte sur l'audit de sécurité de Mattermost Mobile, une application de messagerie collaborative développée avec React Native. L'objectif est d'étudier ses mécanismes de protection, d'identifier ses principales faiblesses et de mettre en relation les résultats obtenus avec les contrôles pertinents de la norme \isoed{2013}.
+
+La démarche repose sur trois axes complémentaires : l'analyse statique du code source, l'analyse dynamique de l'application Android dans un environnement de laboratoire et l'évaluation de conformité à partir de la grille pédagogique fournie dans le cadre du module.
+
+L'analyse statique a permis de documenter 13 constats, retenus après la revue manuelle d'environ 1\,200 alertes produites par les outils, tandis que l'analyse dynamique comprend 23 entrées de test, dont un contre-test. Les principaux écarts concernent la protection des communications, la conservation locale des données, la durée des sessions, la protection du contenu affiché et certaines dépendances logicielles. Les deux risques prioritaires sont l'interception du trafic réseau (R1, 15/25) et la durée excessive des sessions mobiles (R2, 12/25).
+
+Les résultats ont été consolidés dans une matrice de correspondance ISO, un inventaire des actifs, un registre des risques et un plan d'action correctif. Parmi les 114 mesures de l'annexe A, huit ont reçu une appréciation pédagogique fondée sur les éléments disponibles.
+
+Cette étude constitue un auto-diagnostic limité au périmètre audité et ne représente pas une certification ISO de l'organisation Mattermost.
+
+\textbf{Mots-clés :} React Native, Mattermost, sécurité mobile, SAST, DAST, OWASP MASVS, ISO 27001, conformité, gestion des risques.
+
+\chapter*{Abstract}
+\addcontentsline{toc}{chapter}{Abstract}
+Mobile applications frequently process sensitive information, including user credentials, messages and session tokens. Their security therefore requires both technical controls and appropriate governance practices.
+
+This project presents a security audit of Mattermost Mobile, a collaborative messaging application developed using React Native. The assessment combines static analysis, dynamic testing in an isolated Android laboratory and a compliance assessment based on selected ISO/IEC 27001:2013 controls.
+
+The static analysis documented 13 findings, selected after manually reviewing about 1,200 tool alerts, while the dynamic assessment produced 23 test entries, including one retest. The main weaknesses concern insecure communications, local data protection, long session lifetimes, screen content exposure and vulnerable software dependencies. The two highest risks are traffic interception (R1, 15/25) and excessive mobile session lifetime (R2, 12/25).
+
+The findings were consolidated into an asset inventory, an ISO control mapping matrix, a risk register and a corrective action plan. Eight of the 114 Annex A controls received a scoped academic assessment.
+
+The study provides an academic security assessment rather than an organizational ISO certification.
+
+\textbf{Keywords:} React Native, mobile security, SAST, DAST, OWASP MASVS, ISO 27001, compliance, risk management.
+
+\tableofcontents
+\listoffigures
+\listoftables
+
+\chapter*{Liste des abréviations}
+\addcontentsline{toc}{chapter}{Liste des abréviations}
+\begin{center}
+\begin{tabular}{L{3cm}L{11cm}}
+\toprule
+\thead \textbf{Abréviation} & \textbf{Signification}\\
+\midrule
+AC & Autorité de certification\\
+ADB & Android Debug Bridge\\
+API & Application Programming Interface\\
+APK & Android Package Kit\\
+CIA & Confidentiality, Integrity, Availability\\
+CT & Contre-test\\
+DAST & Dynamic Application Security Testing\\
+HTTP & Hypertext Transfer Protocol\\
+HTTPS & Hypertext Transfer Protocol Secure\\
+ISO & International Organization for Standardization\\
+MASTG & Mobile Application Security Testing Guide\\
+MASVS & Mobile Application Security Verification Standard\\
+MFA & Multi-Factor Authentication\\
+NE & Non évalué\\
+OWASP & Open Worldwide Application Security Project\\
+SAST & Static Application Security Testing\\
+SMSI & Système de management de la sécurité de l'information\\
+TLS & Transport Layer Security\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\cleardoublepage
+\pagenumbering{arabic}
+
+% ======================= INTRODUCTION =======================
+\chapter*{Introduction générale}
+\addcontentsline{toc}{chapter}{Introduction générale}
+Le développement multiplateforme a facilité la création d'applications mobiles capables de fonctionner sur différents systèmes d'exploitation à partir d'une même base de code. React Native fait partie des technologies utilisées pour répondre à ce besoin. Toutefois, la facilité de développement ne garantit pas automatiquement la sécurité des applications.
+
+Une application mobile peut présenter des faiblesses dans son code, ses dépendances, sa configuration ou ses interactions avec un serveur. Dans le cas d'une application de messagerie professionnelle, ces faiblesses peuvent compromettre la confidentialité des conversations et la sécurité des comptes.
+
+La sécurité ne se limite cependant pas à la correction des vulnérabilités techniques. Elle nécessite également une organisation des responsabilités, une identification des actifs, une gestion des risques et un suivi des actions correctives.
+
+Dans ce contexte, nous avons choisi de réaliser un audit de sécurité de Mattermost Mobile, en associant les méthodes de vérification proposées par OWASP à une démarche d'auto-diagnostic fondée sur la norme \isoed{2013}.
+
+La problématique principale de notre étude est la suivante :
+
+\begin{important}
+\centering\itshape Comment les résultats d'un audit statique et dynamique d'une application React Native peuvent-ils contribuer à l'évaluation de sa sécurité et à l'identification des écarts par rapport aux contrôles pertinents de la norme ISO/IEC~27001 ?
+\end{important}
+
+Pour répondre à cette problématique, nous avons organisé le travail autour de l'analyse du code source, de l'observation du comportement de l'application en cours d'exécution et de la consolidation des résultats dans une démarche de gouvernance et de gestion des risques.
+
+% ======================= CHAPITRE 1 =======================
+\chapter{Contexte et présentation du périmètre}
+
+\section{Contexte du projet}
+Ce travail a été réalisé dans le cadre du module Compliance et Gouvernance International. Il vise à mettre en pratique les notions de sécurité de l'information, d'audit, de conformité et de gestion des risques à travers une application mobile existante.
+
+Le choix d'une application open source permet d'accéder au code, de comprendre les mécanismes implémentés et de comparer les résultats de l'analyse statique avec le comportement réel de l'application.
+
+\section{Présentation de React Native}
+React Native est un framework permettant de développer des applications mobiles à partir de JavaScript ou TypeScript. Il fournit des composants associés aux interfaces natives des plateformes Android et iOS.
+
+Une application React Native comporte plusieurs éléments importants du point de vue de la sécurité :
+\begin{itemize}
+\item Le code applicatif JavaScript ou TypeScript.
+\item Les modules natifs Android et iOS.
+\item Les bibliothèques et dépendances externes.
+\item Les mécanismes de stockage local.
+\item Les interfaces de communication avec les API.
+\item Les permissions et configurations du système mobile.
+\end{itemize}
+L'audit doit donc prendre en compte ces différentes couches afin de ne pas limiter l'évaluation au seul code JavaScript.
+
+\section{Présentation de Mattermost Mobile}
+Mattermost est une solution de communication collaborative permettant aux utilisateurs d'échanger des messages, de participer à des canaux de discussion et de partager des informations. Son application mobile repose sur React Native et communique avec un serveur Mattermost à travers des interfaces API.
+
+Cette application constitue un cas d'étude pertinent, car elle rassemble plusieurs fonctionnalités sensibles : l'authentification, la gestion des sessions, le stockage local, les échanges réseau et le contrôle des accès.
+
+\begin{table}[H]
+\centering
+\caption{Identification de l'application auditée}
+\begin{tabular}{L{5cm}L{9cm}}
+\toprule
+\thead \textbf{Caractéristique} & \textbf{Description}\\
+\midrule
+Application & Mattermost Mobile\\
+Version & 2.46.0\\
+Build & 835\\
+Technologie & React Native 0.83\\
+Plateforme auditée & Android (minSdk 30, targetSdk 36)\\
+Identifiant du paquet & \texttt{com.mattermost.rnbeta}\\
+Tag du code source & \texttt{v2.46.0}\\
+Commit & \texttt{\small 655df13b131da6810f4f073622c925af1b87c3fb}\\
+Serveur de laboratoire & Mattermost 12.1.0\\
+Licence du serveur & Team, sans licence Enterprise\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Architecture générale}
+L'application mobile communique avec le serveur de laboratoire et conserve certaines informations localement afin d'assurer son fonctionnement (figure~\ref{fig:archi}). Trois zones concentrent les enjeux de sécurité :
+\begin{itemize}
+\item \textbf{Les échanges réseau} : l'application dialogue avec le serveur par l'API REST et par une connexion WebSocket. La protection de ces flux dépend de la configuration TLS de l'application Android.
+\item \textbf{Le stockage local} : les messages et les métadonnées sont conservés dans une base SQLite gérée par WatermelonDB, tandis que les identifiants de session sont confiés au Keystore Android.
+\item \textbf{Les interactions avec la plateforme} : liens profonds, permissions, notifications et protection de l'écran.
+\end{itemize}
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+  box/.style={draw=navy,fill=headbg,rounded corners=3pt,minimum width=3.6cm,minimum height=1.3cm,align=center,font=\small},
+  arr/.style={-{Latex[length=2.5mm]},thick,navy}]
+\node[box] (u) {\textbf{Utilisateur}\\Compte fictif};
+\node[box,right=1.4cm of u] (app) {\textbf{Mattermost Mobile}\\React Native / Android};
+\node[box,right=1.4cm of app] (srv) {\textbf{Serveur Mattermost}\\API REST / WebSocket};
+\node[box,below=1.2cm of app] (sto) {\textbf{Stockage local}\\SQLite / Keystore};
+\node[box,below=1.2cm of srv] (db) {\textbf{Données serveur}};
+\draw[arr] (u) -- (app);
+\draw[arr,<->] (app) -- node[above,font=\scriptsize]{HTTPS} (srv);
+\draw[arr,<->] (app) -- (sto);
+\draw[arr,<->] (srv) -- (db);
+\node[draw=teal,dashed,rounded corners,inner sep=8pt,fit=(srv)(db),label={[teal,font=\scriptsize]below:Laboratoire}] {};
+\end{tikzpicture}
+\caption{Architecture fonctionnelle simplifiée de Mattermost Mobile}
+\label{fig:archi}
+\end{figure}
+
+\section{Périmètre de l'audit}
+Le périmètre retenu couvre les éléments techniques accessibles dans le cadre du projet. Les tests dynamiques ont été réalisés sur un serveur de laboratoire isolé, à l'aide de comptes fictifs. Les conclusions sont limitées à la version et aux conditions de déploiement étudiées.
+
+\begin{table}[H]
+\centering
+\caption{Délimitation du périmètre d'audit}
+\begin{tabular}{L{7cm}L{7cm}}
+\toprule
+\thead \textbf{Éléments inclus} & \textbf{Éléments exclus}\\
+\midrule
+Code source JavaScript et TypeScript & Application iOS\\
+Modules natifs Android & Infrastructure de production\\
+Dépendances logicielles & Services tiers non autorisés\\
+Authentification et sessions de laboratoire & Comptes et données réels\\
+Stockage local et permissions & Audit exhaustif du SMSI de Mattermost\\
+Communications réseau et configuration TLS & Certification officielle ISO~27001\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Objectifs de l'audit}
+Les objectifs retenus sont les suivants :
+\begin{itemize}
+\item Identifier les faiblesses de sécurité présentes dans le code et la configuration.
+\item Vérifier le comportement réel des mécanismes de protection de l'application.
+\item Recenser les actifs informationnels et les risques associés.
+\item Relier les constats techniques aux contrôles ISO pertinents.
+\item Proposer des actions correctives adaptées aux écarts observés.
+\item Assurer la traçabilité des observations à travers des preuves documentées.
+\end{itemize}
+
+% ======================= CHAPITRE 2 =======================
+\chapter{Référentiels et méthodologie d'audit}
+
+\section{Norme ISO/IEC 27001}
+La norme ISO/IEC~27001 définit les exigences relatives à la mise en place, au maintien et à l'amélioration d'un système de management de la sécurité de l'information.
+
+Elle permet d'aborder la sécurité selon une démarche structurée intégrant les risques, les responsabilités, les objectifs, les ressources et les mécanismes de suivi.
+
+Dans notre projet, l'édition 2013 est utilisée afin de respecter la grille d'auto-diagnostic fournie par l'encadrant~\cite{iso2013,grille}. L'édition 2022 constitue l'édition en vigueur du référentiel~\cite{iso2022}.
+
+\subsection{Exigences des articles 4 à 10}
+\begin{table}[H]
+\centering
+\caption{Principaux articles de la norme ISO/IEC 27001}
+\begin{tabular}{cL{4cm}L{8.5cm}}
+\toprule
+\thead \textbf{Article} & \textbf{Thème} & \textbf{Objectif}\\
+\midrule
+4 & Contexte de l'organisme & Définir le contexte et le périmètre du SMSI.\\
+5 & Leadership & Organiser les responsabilités et la politique de sécurité.\\
+6 & Planification & Identifier les risques et définir les objectifs.\\
+7 & Support & Assurer les ressources, compétences et informations documentées.\\
+8 & Fonctionnement & Mettre en œuvre les processus et traitements des risques.\\
+9 & Évaluation des performances & Mesurer et contrôler l'efficacité du SMSI.\\
+10 & Amélioration & Traiter les écarts et améliorer continuellement le système.\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Mesures de sécurité de l'annexe A}
+L'annexe A de l'édition 2013 comprend 114 contrôles de sécurité répartis en 14 domaines. Ces contrôles concernent notamment la gestion des actifs, le contrôle d'accès, la cryptographie, la sécurité des opérations, la sécurité des communications et le développement sécurisé.
+
+Dans le cadre de notre audit, les contrôles pertinents sont sélectionnés en fonction des preuves disponibles. Les exigences relatives au fonctionnement interne de l'organisation ne peuvent pas être évaluées uniquement à partir d'une application mobile.
+
+\section{Référentiels OWASP}
+\subsection{OWASP MASVS}
+Le Mobile Application Security Verification Standard propose des exigences permettant d'évaluer la sécurité des applications mobiles~\cite{masvs}.
+
+\begin{table}[H]
+\centering
+\caption{Principales catégories OWASP MASVS}
+\begin{tabular}{L{4.5cm}L{9.5cm}}
+\toprule
+\thead \textbf{Catégorie} & \textbf{Domaine de vérification}\\
+\midrule
+MASVS-STORAGE & Protection des données stockées localement.\\
+MASVS-CRYPTO & Utilisation de mécanismes cryptographiques adaptés.\\
+MASVS-AUTH & Authentification et gestion des accès.\\
+MASVS-NETWORK & Sécurisation des communications réseau.\\
+MASVS-PLATFORM & Interaction sécurisée avec la plateforme mobile.\\
+MASVS-CODE & Qualité et sécurité du code applicatif.\\
+MASVS-RESILIENCE & Résistance aux modifications et analyses non souhaitées.\\
+MASVS-PRIVACY & Protection de la vie privée.\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{OWASP MASTG}
+Le Mobile Application Security Testing Guide complète le MASVS en proposant des méthodes et des scénarios de test permettant de vérifier les mécanismes de sécurité d'une application mobile~\cite{mastg}.
+
+Le MASVS indique principalement les exigences à vérifier, tandis que le MASTG fournit des méthodes pour réaliser les vérifications correspondantes.
+
+\section{Démarche générale}
+Notre méthodologie repose sur la complémentarité de l'audit statique, de l'audit dynamique et de l'analyse de conformité (figure~\ref{fig:demarche}).
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+  etape/.style={draw=navy,fill=headbg,rounded corners=3pt,minimum width=7.5cm,minimum height=0.85cm,font=\small},
+  arr/.style={-{Latex[length=2.5mm]},thick,navy}, node distance=0.45cm]
+\node[etape] (a) {1. Cadrage et identification des actifs};
+\node[etape,below=of a] (b) {2. Audit statique du code source};
+\node[etape,below=of b] (c) {3. Audit dynamique en laboratoire};
+\node[etape,below=of c] (d) {4. Consolidation et correspondance ISO};
+\node[etape,below=of d] (e) {5. Évaluation des risques};
+\node[etape,below=of e] (f) {6. Plan d'action et recommandations};
+\foreach \x/\y in {a/b,b/c,c/d,d/e,e/f} \draw[arr] (\x) -- (\y);
+\end{tikzpicture}
+\caption{Démarche méthodologique de l'audit}
+\label{fig:demarche}
+\end{figure}
+
+Les analyses statique et dynamique ont été menées en parallèle. Leurs résultats ont ensuite été rapprochés afin d'identifier les observations communes et de limiter les conclusions reposant sur une seule source de preuve.
+
+\section{Répartition des responsabilités}
+\begin{table}[H]
+\centering
+\caption{Organisation de l'équipe d'audit}
+\begin{tabular}{L{3.6cm}L{3cm}L{7.4cm}}
+\toprule
+\thead \textbf{Membre} & \textbf{Responsabilité} & \textbf{Travaux réalisés}\\
+\midrule
+Ikram Tifardine & ISO et gouvernance & Charte, actifs, matrice ISO, grille de conformité et consolidation des résultats.\\
+Nada Elaali & Audit statique & Analyse du code, des configurations Android, des dépendances et des secrets.\\
+Ismail Laalaoui Rachidi & Audit dynamique et risques & Tests en laboratoire, collecte des preuves, évaluation des risques et plan correctif.\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Gestion des preuves}
+Chaque observation est associée à un identifiant, une exigence de sécurité, un résultat, une gravité et une ou plusieurs preuves techniques.
+
+Les identifiants commencent par SAST pour l'analyse statique, DAST pour l'analyse dynamique et CT pour les contre-tests.
+
+Les preuves sont conservées dans les dossiers individuels du dépôt GitHub du projet~\cite{depot}. Pour les audits statique et dynamique, un fichier \texttt{MANIFEST.csv} associe à chaque preuve son horodatage, la commande qui l'a produite et son empreinte SHA-256 (voir l'annexe~B pour l'état d'intégrité des preuves dynamiques). Les preuves statiques peuvent en outre être régénérées à l'identique depuis le tag \texttt{v2.46.0} grâce au script \texttt{ev.py}.
+
+% ======================= CHAPITRE 3 =======================
+\chapter{Environnement technique et outils}
+
+\section{Environnement de laboratoire}
+L'analyse dynamique a été conduite sur une plateforme Android reproduisant les principales conditions d'utilisation de Mattermost Mobile.
+
+\begin{table}[H]
+\centering
+\caption{Configuration de l'environnement de test}
+\begin{tabular}{L{5cm}L{9cm}}
+\toprule
+\thead \textbf{Composant} & \textbf{Configuration}\\
+\midrule
+Application & Mattermost Mobile 2.46.0\\
+Émulateur & Google Pixel 6\\
+Système Android & Android 14, API 34\\
+Architecture & x86\_64\\
+Correctif de sécurité Android & 5 septembre 2023\\
+Serveur & Mattermost 12.1.0\\
+Déploiement serveur & Docker, environnement auto-hébergé\\
+Licence & Team\\
+Comptes & Comptes fictifs de laboratoire\\
+Réseau & Environnement contrôlé\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+La version du code source retenue pour le SAST correspond à celle de l'APK analysé pendant le DAST. Cette cohérence facilite le rapprochement des observations, même si le code source n'a pas été recompilé pour vérifier une correspondance binaire complète.
+
+\section{Outils d'analyse statique}
+\begin{table}[H]
+\centering
+\caption{Outils utilisés pour l'analyse statique}
+\begin{tabular}{L{3.6cm}L{8.2cm}r}
+\toprule
+\thead \textbf{Outil} & \textbf{Utilisation} & \textbf{Alertes}\\
+\midrule
+Semgrep 1.186.0 & Recherche de motifs de code potentiellement vulnérables~\cite{semgrep}. & 455\\
+mobsfscan 1.2.0 & Analyse des configurations et du code mobile~\cite{mobsfscan}. & 599\\
+npm audit & Identification des vulnérabilités connues dans les dépendances~\cite{npmaudit}. & 51\\
+detect-secrets & Recherche d'informations sensibles présentes dans le code source~\cite{detectsecrets}. & 103\\
+Revue manuelle & Vérification des alertes et élimination des faux positifs. & ---\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Outils d'analyse dynamique}
+\begin{table}[H]
+\centering
+\caption{Outils utilisés pour l'analyse dynamique}
+\begin{tabular}{L{3.6cm}L{10.4cm}}
+\toprule
+\thead \textbf{Outil} & \textbf{Utilisation}\\
+\midrule
+Émulateur Android & Exécution contrôlée de l'application.\\
+ADB & Inspection de l'application et collecte des journaux.\\
+Logcat & Analyse des messages générés pendant l'exécution.\\
+mitmproxy & Observation des communications réseau dans le laboratoire~\cite{mitmproxy}.\\
+Docker & Déploiement reproductible du serveur de test.\\
+Caddy & Configuration des scénarios TLS du laboratoire.\\
+Scripts Python & Automatisation de certaines vérifications et collecte des résultats.\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Outils de gouvernance et de consolidation}
+La partie gouvernance s'appuie sur la grille Excel d'auto-diagnostic \isoed{2013}, complétée par une matrice de correspondance, un registre consolidé des constats et un inventaire des actifs informationnels.
+
+GitHub est utilisé pour centraliser les livrables, organiser les contributions des membres et conserver les références vers les preuves.
+
+% ======================= CHAPITRE 4 =======================
+\chapter{Audit statique de l'application}
+
+\section{Objectif de l'analyse statique}
+L'analyse statique consiste à examiner le code source, les fichiers de configuration et les dépendances sans exécuter l'application.
+
+Elle permet de repérer des pratiques de développement susceptibles d'introduire des faiblesses de sécurité, notamment dans les mécanismes de stockage, de communication et de validation des données.
+
+\section{Inventaire du code et des dépendances}
+L'inventaire réalisé porte sur les fichiers JavaScript et TypeScript, les modules Android, les bibliothèques natives et les fichiers de configuration. Le code applicatif représente environ 2\,020 fichiers et 228\,000 lignes de JavaScript et TypeScript (hors tests), complétés par 37 fichiers Kotlin et Java côté Android.
+
+L'analyse des dépendances a recensé 100 dépendances d'exécution et 55 dépendances de développement~\cite{livrablesM2}.
+
+\begin{table}[H]
+\centering
+\caption{Principaux éléments examinés pendant le SAST}
+\begin{tabular}{L{6.4cm}L{7.6cm}}
+\toprule
+\thead \textbf{Élément} & \textbf{Intérêt pour l'audit}\\
+\midrule
+\texttt{app/} & Logique applicative et gestion des sessions.\\
+\texttt{android/} & Configuration et composants natifs Android.\\
+\texttt{libraries/} & Bibliothèques et modules intégrés.\\
+\texttt{package.json} & Déclaration des dépendances.\\
+\texttt{package-lock.json} & Versions précises des dépendances.\\
+\texttt{AndroidManifest.xml} & Permissions et composants exposés.\\
+\texttt{network\_security\_config.xml} & Configuration de la sécurité réseau.\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Tri des alertes}
+Les quatre outils ont produit environ 1\,200 alertes brutes (455 pour Semgrep, 599 occurrences pour mobsfscan, 51 pour npm audit et 103 pour detect-secrets). Chaque alerte a été vérifiée manuellement dans le code. Ce tri a permis de retenir 13 constats, de documenter les faux positifs écartés et de rattacher chaque constat à une exigence MASVS, à une mesure de l'annexe A et, lorsque c'est possible, à un test dynamique.
+
+\section{Principaux constats statiques}
+
+\subsection{Configuration des communications réseau}
+L'examen des fichiers Android a montré que l'application autorise les communications HTTP et fait confiance aux autorités de certification ajoutées au magasin utilisateur :
+
+\begin{code}
+<base-config cleartextTrafficPermitted="true">
+    <trust-anchors>
+        <certificates src="system" />
+        <certificates src="user" />
+\end{code}
+
+Un mécanisme d'épinglage de certificat est prévu dans le code (\texttt{CertificatePinner}), mais le dossier \texttt{assets/certs} est vide dans la version publique étudiée : aucun certificat n'est donc épinglé. Cette configuration réduit la protection des échanges lorsque l'application est utilisée dans un environnement sensible.
+
+Un second constat concerne un repli de HTTPS vers HTTP identifié dans le code de l'écran d'ajout de serveur. Lorsque la connexion HTTPS échoue, l'adresse est réécrite puis la connexion est retentée sans avertir l'utilisateur :
+
+\begin{code}
+const nurl = pingUrl.replace('https:', 'http:');
+pingServer(nurl, false);
+\end{code}
+
+Le même mécanisme existe à l'édition d'un serveur et à la connexion par lien magique. Le comportement exact de ce repli doit être confirmé par un test dynamique spécifique.
+
+\refs{SAST-NET-01 et SAST-NET-02.}
+
+\subsection{Protection du stockage local}
+L'analyse a montré que le jeton de session est confié au Keystore Android par la bibliothèque \texttt{react-native-keychain}, avec le niveau \texttt{SECURE\_SOFTWARE}, et non le niveau matériel.
+
+Toutefois, la base de données locale utilisée pour conserver les messages (WatermelonDB sur SQLite) ne dispose pas d'un mécanisme de chiffrement applicatif : aucune occurrence de SQLCipher ni de clé de chiffrement de base n'a été trouvée dans le code.
+
+La protection repose donc en partie sur l'isolation du système Android et sur la sécurité de l'appareil.
+
+\refs{SAST-STO-01.}
+
+\subsection{Gestion des liens profonds}
+Mattermost utilise des liens profonds permettant notamment d'ouvrir certaines fonctionnalités depuis une source externe.
+
+La revue du code a identifié un risque lié au traitement des liens de connexion vers des serveurs inconnus, sans confirmation explicite de l'utilisateur.
+
+Ce constat est fondé sur l'analyse statique. Son impact réel reste à confirmer par un scénario dynamique complémentaire.
+
+\refs{SAST-PLT-01.}
+
+\subsection{Protection du contenu affiché}
+Certaines protections, notamment la prévention des captures d'écran, sont liées à des paramètres fournis par le serveur. Dans le code, l'option vaut \texttt{false} lorsque le serveur ne la transmet pas.
+
+Dans la configuration étudiée, ces mécanismes ne sont donc pas activés par défaut. Leur disponibilité dépend notamment des fonctionnalités associées à la licence Enterprise.
+
+\refs{SAST-STO-02.}
+
+\subsection{Analyse des dépendances}
+L'analyse réalisée avec npm audit a remonté 51 alertes concernant les dépendances du projet (tableau~\ref{tab:npm} et figure~\ref{fig:npm}).
+
+\begin{table}[H]
+\centering
+\caption{Répartition des alertes npm audit}
+\label{tab:npm}
+\begin{tabular}{L{6cm}r}
+\toprule
+\thead \textbf{Gravité de l'alerte} & \textbf{Nombre}\\
+\midrule
+Critique & 3\\
+Élevée & 25\\
+Moyenne & 21\\
+Faible & 2\\
+\midrule
+\textbf{Total} & \textbf{51}\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}
+\begin{axis}[ybar,width=10cm,height=5.5cm,bar width=1cm,ymin=0,ymax=30,
+  symbolic x coords={Critique,Élevée,Moyenne,Faible},xtick=data,
+  ylabel={Nombre d'alertes},nodes near coords,axis lines*=left,enlarge x limits=0.2]
+\addplot[fill=navy!80,draw=navy] coordinates {(Critique,3) (Élevée,25) (Moyenne,21) (Faible,2)};
+\end{axis}
+\end{tikzpicture}
+\caption{Distribution des alertes détectées par npm audit}
+\label{fig:npm}
+\end{figure}
+
+Il convient de distinguer les alertes remontées par l'outil des vulnérabilités réellement présentes et exploitables dans l'application finale.
+
+Une partie importante des alertes concerne les outils de développement et de construction de l'application. La revue manuelle a notamment retenu des risques associés à certaines dépendances d'exécution, dont \texttt{zod} et \texttt{query-string}.
+
+Une alerte liée à un paquet npm malveillant a également été examinée. Le paquet concerné correspondait en réalité à une bibliothèque locale portant le même nom. L'alerte a donc été écartée comme présence effective de logiciel malveillant, tout en conservant un risque résiduel de confusion de dépendances.
+
+\refs{SAST-DEP-01 et SAST-DEP-02.}
+
+\subsection{Recherche de secrets et faux positifs}
+L'outil detect-secrets a généré 103 alertes. Après vérification manuelle, aucun secret exploitable n'a été confirmé dans le périmètre analysé. Les alertes concernaient principalement des noms de variables, des constantes et des libellés associés à l'authentification. La clé Firebase présente dans le code est un identifiant client public par conception ; ses restrictions côté console n'ont pas pu être vérifiées.
+
+Des alertes relatives aux injections SQL et aux expressions régulières ont également été examinées. La présence de requêtes paramétrées et de mécanismes d'échappement a permis d'écarter les cas étudiés.
+
+\refs{SAST-SEC-01 et SAST-CODE-01.}
+
+\section{Synthèse des résultats statiques}
+\begin{table}[H]
+\centering
+\caption{Registre synthétique des constats SAST}
+\begin{tabular}{L{3.1cm}L{5.6cm}L{1.9cm}L{3.2cm}}
+\toprule
+\thead \textbf{Identifiant} & \textbf{Constat} & \textbf{Gravité} & \textbf{Résultat}\\
+\midrule
+SAST-NET-01 & HTTP et AC utilisateur autorisés & Élevée & \nc\\
+SAST-NET-02 & Repli HTTPS vers HTTP identifié dans le code & Élevée & \nc\\
+SAST-PLT-01 & Gestion des liens magiques & Moyenne & \ncac\\
+SAST-STO-01 & Base locale sans chiffrement applicatif & Moyenne & \partiel\\
+SAST-STO-02 & Protections mobiles désactivées par défaut & Moyenne & \nc\\
+SAST-DEP-01 & Dépendances vulnérables & Moyenne & \partiel\\
+SAST-DEP-02 & Risque résiduel de confusion de dépendances & Faible & \partiel\\
+SAST-RES-01 & Configuration de minification et signature & Faible & \partiel\\
+SAST-PLT-02 & Permissions Android examinées & Info. & \conf\\
+SAST-PLT-03 & Composants exportés et faux positifs & Info. & \conf\\
+SAST-STO-03 & Absence des secrets recherchés dans les journaux & Info. & \conf\\
+SAST-SEC-01 & Absence de secrets exploitables confirmés & Info. & \conf\\
+SAST-CODE-01 & Alertes SQL et ReDoS écartées & Info. & \conf\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}
+\begin{axis}[ybar,width=10cm,height=5.5cm,bar width=1.1cm,ymin=0,ymax=6,
+  symbolic x coords={Conformes,Partiels,Non conformes},xtick={Conformes,Partiels,Non conformes},bar shift=0pt,
+  ylabel={Nombre de constats},nodes near coords,axis lines*=left,enlarge x limits=0.25]
+\addplot[fill=okgreen,draw=okgreen] coordinates {(Conformes,5)};
+\addplot[fill=partorange,draw=partorange] coordinates {(Partiels,4)};
+\addplot[fill=ncred,draw=ncred] coordinates {(Non conformes,4)};
+\end{axis}
+\end{tikzpicture}
+\caption{Répartition des 13 constats statiques selon leur statut}
+\end{figure}
+
+Le registre classe quatre constats comme non conformes. Parmi eux, SAST-PLT-01 repose uniquement sur la lecture du code : son impact doit encore être confirmé en exécution, ce qui est signalé par la mention « à confirmer ». Cette répartition (5 conformes, 4 partiels, 4 non conformes) est identique à celle du registre consolidé.
+
+\section{Bilan de l'audit statique}
+L'analyse statique a permis d'identifier plusieurs points nécessitant une attention particulière, notamment la configuration réseau et la protection des données locales.
+
+Elle a également montré l'importance de la revue manuelle : sur environ 1\,200 alertes, seules 13 ont donné lieu à un constat, et cinq de ces constats sont des conformités confirmées après examen. Une alerte produite par un outil ne doit pas être considérée automatiquement comme une vulnérabilité confirmée.
+
+Les observations obtenues constituent ainsi une première base pour orienter les tests dynamiques et l'analyse de conformité.
+
+% ======================= CHAPITRE 5 =======================
+\chapter{Audit dynamique de l'application}
+
+\section{Objectif de l'analyse dynamique}
+L'analyse dynamique consiste à observer le comportement réel de l'application pendant son exécution.
+
+Contrairement à l'analyse statique, elle permet de vérifier si les mécanismes identifiés dans le code sont effectivement appliqués dans l'environnement de test.
+
+Les scénarios retenus couvrent les communications réseau, l'authentification, les sessions, les autorisations, le stockage local et certaines interactions avec Android.
+
+\section{Sécurité des communications réseau}
+\subsection{Acceptation du trafic HTTP}
+Les tests réalisés ont montré que l'application accepte une adresse HTTP explicite et permet l'authentification sur ce type de connexion (figure~\ref{fig:http}).
+
+Dans l'environnement contrôlé, les échanges analysés ont confirmé que l'identifiant, le mot de passe et le jeton de session transitent sans chiffrement lorsque HTTP est utilisé.
+
+Ce résultat confirme une faiblesse déjà identifiée dans la configuration réseau lors de l'analyse statique (SAST-NET-01).
+
+\refs{DAST-NET-03.}
+
+\begin{figure}[H]
+\centering
+\includegraphics[height=9.5cm]{img/dast_net03_http.png}
+\caption{Session ouverte via HTTP dans le laboratoire}
+\label{fig:http}
+\end{figure}
+
+\subsection{Validation des certificats TLS}
+Plusieurs scénarios ont été réalisés afin d'évaluer la validation des certificats présentés par le serveur.
+
+Les résultats montrent que la validation TLS standard fonctionne dans plusieurs situations (tableau~\ref{tab:tls}). Néanmoins, l'acceptation des autorités de certification ajoutées par l'utilisateur élargit la chaîne de confiance : après l'installation d'une AC de laboratoire, le trafic a pu être déchiffré par un intercepteur. Dans un déploiement sensible, cette configuration doit être encadrée par des exigences de sécurité adaptées.
+
+\begin{table}[H]
+\centering
+\caption{Résultats des tests de validation TLS}
+\label{tab:tls}
+\begin{tabular}{L{2.8cm}L{7.4cm}L{3.8cm}}
+\toprule
+\thead \textbf{Test} & \textbf{Scénario} & \textbf{Résultat}\\
+\midrule
+DAST-NET-04 & Certificat auto-signé ou autorité inconnue & Connexion refusée\\
+DAST-NET-05 & Autorité de certification installée par l'utilisateur & \textcolor{ncred}{\textbf{Connexion acceptée}}\\
+DAST-NET-06 & Nom d'hôte incorrect & Connexion refusée\\
+DAST-NET-07 & Certificat expiré & Connexion refusée\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[height=9.5cm]{img/dast_net04_refus.png}
+\caption{Refus d'une connexion utilisant un certificat issu d'une autorité inconnue}
+\end{figure}
+
+\section{Authentification et gestion des sessions}
+\subsection{Protection contre les tentatives répétées}
+Le mécanisme de verrouillage des comptes a été vérifié à travers des tentatives de connexion avec des comptes fictifs. Après dix échecs successifs, le serveur bloque les nouvelles tentatives d'authentification. Ce comportement constitue un point positif pour la protection des comptes utilisateurs.
+
+\refs{DAST-AUTH-03.}
+
+\subsection{Invalidation des sessions}
+Avant la déconnexion, le jeton de session est accepté par le serveur. Après la déconnexion, une nouvelle vérification du même jeton entraîne une réponse HTTP 401, indiquant que la session n'est plus valide.
+
+\begin{table}[H]
+\centering
+\caption{Vérification de l'invalidation du jeton}
+\begin{tabular}{L{5cm}cL{5cm}}
+\toprule
+\thead \textbf{Situation} & \textbf{Code HTTP} & \textbf{Interprétation}\\
+\midrule
+Avant déconnexion & 200 & Session valide\\
+Après déconnexion & 401 & Session invalidée\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+La révocation administrative des sessions a également été confirmée, avec un retour vers l'écran de connexion après relancement de l'application.
+
+\refs{DAST-AUTH-04 et DAST-AUTH-05.}
+
+\begin{figure}[H]
+\centering
+\includegraphics[height=9.5cm]{img/dast_auth04_deconnexion.png}
+\caption{État de l'application après déconnexion}
+\end{figure}
+
+\subsection{Durée des sessions et authentification multifacteur}
+L'analyse de la configuration du serveur de laboratoire a mis en évidence une durée de session mobile de 180 jours, soit 4\,320 heures, sans prolongation liée à l'activité.
+
+Dans cet environnement, l'authentification multifacteur n'était pas activée. Le délai d'expiration par inactivité, configuré à 30 jours, n'est pas appliqué sans licence Enterprise.
+
+Une durée de session aussi importante augmente la période pendant laquelle un jeton compromis pourrait rester utilisable. Cette valeur a été relevée dans la configuration. Elle n'a pas été observée expérimentalement sur une période réelle de 180 jours.
+
+\refs{DAST-AUTH-06.}
+
+\subsection{Énumération des comptes}
+Les messages d'erreur obtenus lors des tentatives de connexion étaient identiques pour les comptes inexistants et les mots de passe incorrects.
+
+Un écart de temps de réponse a toutefois été relevé : 119~ms contre 41~ms en médiane dans les scénarios étudiés. La variabilité des mesures ne permet pas de confirmer une exploitation fiable de cet écart. Le résultat a donc été considéré comme partiel.
+
+\refs{DAST-AUTH-02.}
+
+\section{Contrôle des accès}
+Les tests d'autorisation ont été réalisés à l'aide de deux comptes fictifs. Cinq demandes visant des ressources privées appartenant à un autre utilisateur ont été refusées avec un code HTTP 403. Le contrôle positif, portant sur une ressource autorisée du compte de test, a retourné un code HTTP 200.
+
+Ces résultats indiquent que les restrictions d'accès examinées sont correctement appliquées par le serveur de laboratoire.
+
+\refs{DAST-AUTHZ-01.}
+
+\section{Sécurité du stockage local}
+\subsection{Conservation des données sensibles}
+L'inspection des données locales a permis d'identifier la présence de messages lisibles dans les fichiers associés à la base SQLite.
+
+Un jeton de session (\texttt{MMAUTHTOKEN}) a également été retrouvé en clair dans le magasin de cookies WebView ; le cookie est marqué \texttt{HttpOnly} mais pas \texttt{Secure}. En revanche, les données du magasin d'identifiants \texttt{RN\_KEYCHAIN} sont chiffrées par le Keystore Android (AES-GCM), et le mot de passe n'est jamais stocké.
+
+Le résultat est donc partiel : des mécanismes de protection existent, mais certaines données sensibles restent accessibles en clair dans le périmètre d'inspection du laboratoire. Ce constat rejoint l'absence de chiffrement applicatif de la base relevée en statique (SAST-STO-01).
+
+\refs{DAST-STO-01.}
+
+\subsection{Analyse des journaux}
+L'analyse d'environ 58\,000 lignes de journaux Logcat n'a révélé aucune occurrence des mots de passe, des jetons ou du contenu des messages utilisés dans les scénarios de test. Certaines URL de serveur restent toutefois présentes dans les journaux.
+
+\refs{DAST-STO-02.}
+
+\subsection{Sauvegardes et purge des données}
+Le test du mécanisme de sauvegarde Android a confirmé que la sauvegarde applicative est désactivée.
+
+De plus, l'inspection effectuée après déconnexion n'a pas retrouvé les données sensibles recherchées, notamment le jeton et les messages de test.
+
+Ces observations constituent des points positifs concernant la protection du cycle de vie des données locales.
+
+\refs{DAST-STO-03 et DAST-STO-05.}
+
+\section{Protection de l'interface mobile}
+Le contenu des conversations était visible dans les captures d'écran et dans l'aperçu des applications récentes (figure~\ref{fig:capture}) : la fenêtre de l'application ne porte pas l'indicateur \texttt{FLAG\_SECURE}.
+
+Le contre-test consistant à activer le paramètre de prévention des captures côté serveur n'a pas permis de corriger ce comportement. La configuration de laboratoire ne disposant pas de licence Enterprise, la fonctionnalité n'a pas été exposée au client mobile.
+
+Ce résultat montre qu'une mesure de sécurité peut être prévue dans une application sans être effectivement disponible dans toutes les conditions de déploiement. Il confirme le constat statique SAST-STO-02.
+
+\refs{DAST-STO-07 et CT-STO-07.}
+
+\begin{figure}[H]
+\centering
+\includegraphics[height=9.5cm]{img/dast_sto07_capture.png}
+\caption{Contenu des conversations visible dans une capture d'écran de laboratoire}
+\label{fig:capture}
+\end{figure}
+
+\section{Gestion des erreurs}
+Un scénario d'indisponibilité du serveur a été réalisé pendant l'utilisation de l'application. L'envoi d'un message a échoué proprement, sans fermeture brutale de l'application ni affichage de détails techniques sensibles. L'interface indique l'échec et permet à l'utilisateur de renouveler l'envoi.
+
+\refs{DAST-ERR-01.}
+
+\section{Synthèse des résultats dynamiques}
+\begin{longtable}{L{3.3cm}L{7.3cm}L{3.4cm}}
+\caption{Registre synthétique des tests DAST}\\
+\toprule
+\thead \textbf{Identifiant} & \textbf{Test réalisé} & \textbf{Résultat}\\
+\midrule
+\endfirsthead
+\toprule
+\thead \textbf{Identifiant} & \textbf{Test réalisé} & \textbf{Résultat}\\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+DAST-NET-03 & Acceptation des communications HTTP & \nc\\
+DAST-NET-04 & Rejet des certificats non fiables & \conf\\
+DAST-NET-05 & Confiance aux AC utilisateur & \nc\\
+DAST-NET-06 & Validation du nom d'hôte & \conf\\
+DAST-NET-07 & Rejet des certificats expirés & \conf\\
+DAST-AUTH-02 & Énumération des comptes & \partiel\\
+DAST-AUTH-03 & Verrouillage après échecs & \conf\\
+DAST-AUTH-04 & Invalidation après déconnexion & \conf\\
+DAST-AUTH-05 & Révocation administrative & \conf\\
+DAST-AUTH-06 & Durée des sessions et MFA & \nc\\
+DAST-AUTHZ-01 & Contrôle des accès aux ressources privées & \conf\\
+DAST-STO-01 & Stockage des messages et jetons & \partiel\\
+DAST-STO-02 & Recherche de données dans les journaux & \conf\\
+DAST-STO-03 & Exclusion des sauvegardes Android & \conf\\
+DAST-STO-05 & Purge des données après déconnexion & \conf\\
+DAST-STO-06 & Masquage du mot de passe & \conf\\
+DAST-STO-07 & Protection contre les captures d'écran & \nc\\
+CT-STO-07 & Contre-test : activation de la protection anti-capture & Protection non obtenue\\
+DAST-ERR-01 & Gestion de l'indisponibilité serveur & \conf\\
+DAST-PLT-01 & Vérification des composants exportés & \conf\\
+DAST-PLT-02 & Validation des liens profonds & \averif\\
+DAST-PLT-03 & Demande d'autorisation de notifications & \partiel\\
+DAST-RES-01 & Débogage et signature dans le périmètre testé & \conf\\
+\end{longtable}
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}
+\begin{axis}[ybar,width=14cm,height=5.5cm,bar width=1cm,ymin=0,ymax=16,
+  symbolic x coords={Conformes,Partiels,Non conformes,À vérifier,Contre-test},xtick={Conformes,Partiels,Non conformes,À vérifier,Contre-test},bar shift=0pt,
+  ylabel={Nombre d'entrées},nodes near coords,axis lines*=left,enlarge x limits=0.15,
+  x tick label style={font=\small,align=center,text width=2.2cm}]
+\addplot[fill=okgreen,draw=okgreen] coordinates {(Conformes,14)};
+\addplot[fill=partorange,draw=partorange] coordinates {(Partiels,3)};
+\addplot[fill=ncred,draw=ncred] coordinates {(Non conformes,4)};
+\addplot[fill=partorange!45,draw=partorange] coordinates {(À vérifier,1)};
+\addplot[fill=teal,draw=teal] coordinates {(Contre-test,1)};
+\end{axis}
+\end{tikzpicture}
+\caption{Répartition des 23 entrées de l'audit dynamique}
+\end{figure}
+
+\section{Bilan de l'audit dynamique}
+Les tests montrent que plusieurs mécanismes de sécurité fonctionnent correctement, notamment le verrouillage des comptes, la révocation des sessions et le contrôle des accès aux ressources privées.
+
+Cependant, des écarts importants subsistent dans la sécurisation des communications, la durée des sessions et la protection des données locales et affichées.
+
+% ======================= CHAPITRE 6 =======================
+\chapter{Analyse de conformité ISO et gouvernance}
+
+\section{Objectif de la démarche de conformité}
+L'objectif de cette partie est de transformer les observations techniques issues du SAST et du DAST en informations exploitables dans une démarche de gestion de la sécurité.
+
+Il ne s'agit pas simplement d'associer chaque vulnérabilité à une référence ISO, mais également d'identifier les actifs concernés, les preuves disponibles, les écarts observés et les mesures correctives nécessaires.
+
+\section{Identification des actifs informationnels}
+L'inventaire des actifs permet de déterminer les éléments qui doivent être protégés et de comprendre les conséquences potentielles d'une défaillance de sécurité.
+
+La classification repose sur les trois propriétés fondamentales de la sécurité de l'information (figure~\ref{fig:cia}) :
+\begin{itemize}
+\item \textbf{Confidentialité} : empêcher l'accès aux informations par des personnes non autorisées.
+\item \textbf{Intégrité} : préserver l'exactitude et la fiabilité des informations.
+\item \textbf{Disponibilité} : assurer l'accès aux informations et services lorsque nécessaire.
+\end{itemize}
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}
+\node[draw=navy,thick,regular polygon,regular polygon sides=3,minimum size=5.2cm,fill=headbg] (t) {};
+\node at (0,-0.3) {\small\textbf{Sécurité de}};
+\node at (0,-0.75) {\small\textbf{l'information}};
+\node[above=2pt of t.corner 1,font=\small] {Confidentialité};
+\node[below left=0pt of t.corner 2,font=\small] {Intégrité};
+\node[below right=0pt of t.corner 3,font=\small] {Disponibilité};
+\end{tikzpicture}
+\caption{Principes fondamentaux de la sécurité de l'information}
+\label{fig:cia}
+\end{figure}
+
+L'inventaire complet comprend douze actifs et est disponible dans le classeur \nolinkurl{02_Inventaire_Actifs.xlsx}.
+
+\begin{table}[H]
+\centering
+\caption{Extrait de l'inventaire des actifs informationnels}
+\begin{tabular}{L{3.2cm}L{6.6cm}L{4.2cm}}
+\toprule
+\thead \textbf{Actif} & \textbf{Description} & \textbf{Besoin prioritaire}\\
+\midrule
+Identifiants & Informations d'authentification & Confidentialité\\
+Jetons de session & Maintien d'une session authentifiée & Confidentialité, intégrité\\
+Messages & Contenu des conversations et canaux & Confidentialité, intégrité\\
+Base locale & Données conservées sur l'appareil & Confidentialité, intégrité\\
+Communications & Échanges entre le client et le serveur & Confidentialité, intégrité\\
+Code source & Logique et mécanismes applicatifs & Intégrité\\
+Dépendances & Bibliothèques externes utilisées & Intégrité, disponibilité\\
+Serveur & Service Mattermost du laboratoire & Disponibilité, intégrité\\
+Journaux & Informations relatives à l'exécution & Confidentialité, intégrité\\
+APK & Application Android distribuée & Intégrité\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Évaluation des articles 4 à 10}
+L'étude des exigences organisationnelles permet de déterminer quelles informations sont disponibles dans le cadre du projet et lesquelles nécessiteraient un accès au fonctionnement interne de l'organisation.
+
+Les documents produits par l'équipe constituent des preuves de la démarche académique suivie. Ils ne suffisent cependant pas à démontrer la conformité du SMSI de Mattermost.
+
+\begin{table}[H]
+\centering
+\caption{Analyse des exigences organisationnelles}
+\begin{tabular}{cL{6.2cm}L{6.6cm}}
+\toprule
+\thead \textbf{Art.} & \textbf{Éléments documentés} & \textbf{Limites de l'évaluation}\\
+\midrule
+4 & Charte et périmètre de l'audit & Contexte complet du SMSI non accessible.\\
+5 & Répartition des responsabilités de l'équipe & Engagement de la direction non vérifiable.\\
+6 & Registre des risques et plan correctif & Processus de planification de l'organisation inconnu.\\
+7 & Outils et documentation du projet & Ressources internes du SMSI non vérifiées.\\
+8 & Exécution des tests et traitement proposé des risques & Processus opérationnels réels non accessibles.\\
+9 & Indicateurs et résultats de l'audit & Audits internes et revue de direction non vérifiés.\\
+10 & Recommandations et contre-test & Processus d'amélioration de l'organisation non démontré.\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Les 100 critères des articles 4 à 10 présents dans la matrice ont été documentés en tenant compte de cette limite.
+
+\section{Matrice de correspondance ISO et OWASP}
+La matrice de correspondance relie les observations techniques aux contrôles ISO pertinents. Les correspondances sont utilisées comme des éléments d'analyse. Un test technique positif ne suffit pas nécessairement à valider l'ensemble d'un contrôle ISO.
+
+\begin{longtable}{L{2cm}L{3cm}L{3.5cm}L{5.5cm}}
+\caption{Extrait des correspondances entre constats et contrôles ISO}\\
+\toprule
+\thead \textbf{Contrôle} & \textbf{Domaine} & \textbf{Constats associés} & \textbf{Observation}\\
+\midrule
+\endfirsthead
+\toprule
+\thead \textbf{Contrôle} & \textbf{Domaine} & \textbf{Constats associés} & \textbf{Observation}\\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+A.8.1.1 & Inventaire des actifs & Inventaire du projet & Actifs identifiés dans le périmètre académique.\\
+A.8.2.3 & Manipulation des actifs & DAST-STO-01, DAST-STO-07 & Protection insuffisante de certaines données locales et affichées.\\
+A.9.4.1 & Restriction d'accès & DAST-AUTHZ-01 & Accès interdits refusés dans les scénarios testés.\\
+A.9.4.2 & Connexion sécurisée & DAST-AUTH-03, DAST-AUTH-06 & Verrouillage fonctionnel, mais configuration des sessions à renforcer.\\
+A.10.1.1 & Politique d'utilisation de la cryptographie & SAST-STO-01, DAST-STO-01 & Keystore utilisé, mais absence de chiffrement applicatif de la base locale. Correspondance technique partielle.\\
+A.11.2.9 & Bureau propre et écran vide & SAST-STO-02, DAST-STO-07 & Lien indirect avec le risque d'exposition du contenu affiché.\\
+A.12.4.1 & Journalisation des événements & SAST-STO-03, DAST-STO-02 & Aucun secret recherché retrouvé dans les journaux examinés.\\
+A.12.6.1 & Gestion des vulnérabilités techniques & SAST-DEP-01 & Dépendances nécessitant des mises à jour et un suivi des alertes.\\
+A.13.2.1 & Transfert des informations & SAST-NET-01, DAST-NET-03 & Communications HTTP autorisées.\\
+A.14.1.3 & Protection des transactions applicatives & SAST-NET-01, DAST-NET-03, DAST-NET-04, DAST-NET-05 & Connexion HTTP en clair malgré des contrôles TLS efficaces dans certains scénarios.\\
+A.14.2.5 & Principes d'ingénierie sécurisée & SAST-NET-02, SAST-PLT-01, SAST-CODE-01 & Repli HTTP et gestion des liens profonds à corriger ou à approfondir.\\
+\end{longtable}
+
+La matrice complète est conservée dans le fichier \texttt{03\_Matrice\_ISO.xlsx}. Les correspondances indirectes sont distinguées des contrôles ayant effectivement reçu une notation dans la grille.
+
+\section{Remplissage de la grille d'auto-diagnostic}
+La grille pédagogique \isoed{2013} fournie par l'encadrant constitue le support principal de notre évaluation de conformité.
+
+Le modèle original comprend neuf feuilles, notamment les exigences des articles 4 à 10, les mesures de l'annexe A, les résultats et les plans d'action.
+
+Les évaluations sont renseignées uniquement lorsque les preuves disponibles permettent de justifier une appréciation dans le périmètre étudié.
+
+\begin{table}[H]
+\centering
+\caption{Interprétation des niveaux d'évaluation}
+\begin{tabular}{L{3cm}L{11cm}}
+\toprule
+\thead \textbf{Niveau} & \textbf{Interprétation}\\
+\midrule
+Vrai & Action démontrée au niveau demandé par la grille.\\
+Plutôt Vrai & Action formalisée et réalisée selon le barème du modèle pédagogique.\\
+Plutôt Faux & Action réalisée de manière informelle ou présentant des écarts significatifs.\\
+Faux & Action non réalisée selon les éléments disponibles.\\
+Non évalué & Informations insuffisantes ; commentaire documenté sans sélection d'une valeur de notation.\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+La figure~\ref{fig:grille} présente le support pédagogique renseigné avec les informations de l'équipe et les résultats calculés automatiquement par le classeur.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{img/grille_iso.png}
+\caption{Grille d'auto-diagnostic \isoed{2013} renseignée dans le cadre du projet}
+\label{fig:grille}
+\end{figure}
+
+Les critères non évalués ont été accompagnés de commentaires précisant l'absence de preuves suffisantes ou leur position hors du périmètre documentaire.
+
+\section{Justification des évaluations}
+L'évaluation des mesures repose sur les observations techniques documentées par les membres de l'équipe. Deux exemples représentatifs sont les mesures 35 et 36, relatives au contrôle des accès et aux procédures de connexion sécurisées.
+
+\subsection{Mesure 35 : restriction des accès}
+Le test DAST-AUTHZ-01 a montré que les cinq demandes d'accès à des ressources non autorisées ont été refusées avec un code HTTP 403.
+
+La mesure reçoit donc une appréciation Plutôt Vrai dans le périmètre du laboratoire. Cette appréciation reste partielle, car les politiques organisationnelles de contrôle d'accès ne sont pas accessibles.
+
+\subsection{Mesure 36 : connexion sécurisée}
+Les résultats ont montré que les communications HTTP sont autorisées et que la durée des sessions mobiles atteint 180 jours dans la configuration étudiée.
+
+La mesure reçoit donc une appréciation Plutôt Faux, compte tenu des écarts observés.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{img/mesures_iso_extrait.png}
+\caption{Extrait des mesures ISO évaluées et des justifications associées aux preuves techniques}
+\label{fig:mesures}
+\end{figure}
+
+La figure~\ref{fig:mesures} illustre la traçabilité entre les observations issues de l'audit dynamique, les appréciations renseignées dans Excel et les références vers la matrice de correspondance. Les valeurs affichées de 70~\% et 30~\% correspondent aux niveaux intermédiaires du barème pédagogique (69,5~\% et 29,5~\%), présentés sous forme arrondie.
+
+\section{Synthèse des huit mesures notées}
+Les huit appréciations renseignées dans la grille sont présentées dans le tableau suivant.
+
+\begin{table}[H]
+\centering
+\caption{Synthèse des mesures ISO ayant reçu une notation}
+\begin{tabular}{L{1.8cm}L{4cm}L{2.4cm}L{5.8cm}}
+\toprule
+\thead \textbf{Contrôle} & \textbf{Domaine} & \textbf{Évaluation} & \textbf{Justification}\\
+\midrule
+A.8.1.1 & Inventaire des actifs & \textcolor{okgreen}{Plutôt Vrai} & Douze actifs recensés dans le projet.\\
+A.9.4.1 & Restriction des accès & \textcolor{okgreen}{Plutôt Vrai} & Cinq accès non autorisés refusés.\\
+A.9.4.2 & Connexion sécurisée & \textcolor{ncred}{Plutôt Faux} & HTTP accepté et sessions longues.\\
+A.13.1.1 & Sécurité des réseaux & \textcolor{ncred}{Plutôt Faux} & HTTP et AC utilisateur acceptés malgré le rejet des certificats invalides.\\
+A.13.2.3 & Messagerie électronique & \textcolor{ncred}{Plutôt Faux} & Identifiants et jeton transmis en clair dans certains échanges.\\
+A.14.1.2 & Sécurité des services applicatifs & \textcolor{ncred}{Plutôt Faux} & Protection insuffisante des communications.\\
+A.14.1.3 & Transactions applicatives & \textcolor{ncred}{Plutôt Faux} & Communications HTTP non chiffrées.\\
+A.14.3.1 & Protection des données de test & \textcolor{okgreen}{Plutôt Vrai} & Comptes fictifs et laboratoire isolé.\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Ces appréciations ont été retenues dans une démarche pédagogique. Certaines correspondances, notamment celles relatives à la gestion des réseaux et à la messagerie électronique, ne couvrent qu'une partie du contrôle ISO. Elles ne permettent donc pas de conclure sur la conformité organisationnelle complète des domaines concernés.
+
+\section{Résultats de l'évaluation ISO}
+L'ensemble des 114 mesures de l'annexe A a fait l'objet d'une analyse documentaire dans la matrice de correspondance. Parmi ces mesures, huit ont reçu une appréciation limitée au périmètre du projet et du laboratoire. Les 106 autres n'ont pas reçu de notation en l'absence de preuves suffisantes.
+
+\begin{table}[H]
+\centering
+\caption{Répartition des mesures de l'annexe A}
+\begin{tabular}{L{5cm}rr}
+\toprule
+\thead \textbf{Statut} & \textbf{Nombre} & \textbf{Proportion}\\
+\midrule
+Vrai & 0 & 0~\%\\
+Plutôt Vrai & 3 & 2,63~\%\\
+Plutôt Faux & 5 & 4,39~\%\\
+Faux & 0 & 0~\%\\
+Non évaluées & 106 & 92,98~\%\\
+\midrule
+\textbf{Total} & \textbf{114} & \textbf{100~\%}\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{img/tableau_bord_iso.png}
+\caption{Tableau de bord automatique des résultats de l'annexe A}
+\label{fig:tdb}
+\end{figure}
+
+La figure~\ref{fig:tdb} présente les niveaux de véracité des mesures, la répartition des niveaux par sous-article ainsi qu'une représentation radar des résultats par domaine. Le graphique des niveaux de véracité confirme la présence de cinq mesures au niveau 2 et de trois mesures au niveau 3. Les autres mesures n'ont pas reçu d'appréciation.
+
+Il est également important de signaler que le titre du tableau de bord mentionne \textenglish{ISO 27001:2015}. Cette mention provient du modèle pédagogique original et ne correspond pas à l'édition retenue dans notre étude, qui reste l'\isoed{2013}.
+
+\subsection{Couverture de notation}
+La couverture de notation représente la proportion des mesures ayant reçu une appréciation :
+\[ C = \frac{N_{\text{notées}}}{N_{\text{total}}} \times 100 = \frac{8}{114} \times 100 \approx 7{,}02~\% \]
+
+Ce résultat indique que 7,02~\% des mesures de l'annexe A ont reçu une notation dans le périmètre étudié. Il ne s'agit pas d'un taux de conformité.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}
+\begin{axis}[xbar,width=11cm,height=4.5cm,bar width=0.55cm,xmin=0,xmax=120,
+  symbolic y coords={Plutôt Vrai,Plutôt Faux,Non évaluées},ytick=data,
+  xlabel={Nombre de mesures},nodes near coords,axis lines*=left,enlarge y limits=0.3]
+\addplot[fill=navy!80,draw=navy] coordinates {(3,Plutôt Vrai) (5,Plutôt Faux) (106,Non évaluées)};
+\end{axis}
+\end{tikzpicture}
+\caption{Répartition des mesures évaluées et non évaluées}
+\end{figure}
+
+\subsection{Interprétation du taux brut de conformité}
+La grille Excel affiche un taux brut de 3,5~\% dans l'onglet des mesures de l'annexe A. Dans le tableau de bord, cette valeur apparaît sous la forme de 4~\%, accompagnée du niveau « Insuffisant ».
+
+Cependant, ces résultats sont fortement influencés par les 106 mesures non renseignées et par les règles d'agrégation propres au classeur. Ils ne signifient donc pas que Mattermost est conforme à seulement 3,5~\% à la norme ISO/IEC~27001.
+
+\begin{important}
+\textbf{Point important :} l'absence de preuve organisationnelle ne constitue pas automatiquement une non-conformité. Le taux brut calculé par le modèle doit être interprété en tenant compte du périmètre limité de notre auto-diagnostic.
+\end{important}
+
+\subsection{Bilan des indicateurs ISO}
+\begin{table}[H]
+\centering
+\caption{Synthèse des indicateurs ISO}
+\begin{tabular}{L{9cm}L{4cm}}
+\toprule
+\thead \textbf{Indicateur} & \textbf{Résultat}\\
+\midrule
+Mesures de l'annexe A analysées & 114\\
+Mesures ayant reçu une notation & 8\\
+Mesures non évaluées & 106\\
+Couverture de notation & 7,02~\%\\
+Taux brut affiché dans la grille & 3,5~\%\\
+Taux affiché dans le tableau de bord & 4~\%\\
+Taux global de conformité du SMSI & Non déterminable\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Déclaration d'applicabilité pédagogique}
+Une déclaration d'applicabilité pédagogique a été préparée afin de documenter la pertinence des contrôles et les limites de leur évaluation. Elle distingue les contrôles associés aux observations techniques des exigences qui nécessitent des informations organisationnelles supplémentaires.
+
+Cette déclaration ne constitue pas une déclaration d'applicabilité officielle du SMSI de Mattermost.
+
+\section{Bilan de la conformité}
+La démarche de gouvernance a permis de structurer les résultats techniques autour d'un ensemble cohérent de preuves, de contrôles, de risques et de recommandations.
+
+Les principaux écarts concernent la protection des communications, des informations locales, des sessions et des dépendances.
+
+Les résultats doivent cependant être interprétés dans le périmètre limité de l'étude. L'absence de preuve ne permet pas de conclure automatiquement à une non-conformité organisationnelle.
+
+% ======================= CHAPITRE 7 =======================
+\chapter{Analyse des risques et plan d'action}
+
+\section{Méthode d'évaluation des risques}
+L'évaluation des risques repose sur deux dimensions : la vraisemblance d'occurrence et l'impact potentiel. Chaque dimension est évaluée sur une échelle allant de 1 à 5. Le score est calculé selon la formule suivante :
+\[ R = V \times I \]
+où $R$ représente le score du risque, $V$ la vraisemblance et $I$ l'impact.
+
+\begin{table}[H]
+\centering
+\caption{Échelles de vraisemblance et d'impact}
+\begin{tabular}{cL{5cm}L{5cm}}
+\toprule
+\thead \textbf{Score} & \textbf{Vraisemblance} & \textbf{Impact}\\
+\midrule
+1 & Rare & Négligeable\\
+2 & Peu probable & Mineur\\
+3 & Possible & Modéré\\
+4 & Probable & Majeur\\
+5 & Quasi certain & Critique\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[H]
+\centering
+\caption{Classification des niveaux de risque}
+\begin{tabular}{L{5cm}L{5cm}}
+\toprule
+\thead \textbf{Intervalle du score} & \textbf{Niveau}\\
+\midrule
+1 à 4 & Faible\\
+5 à 9 & Modéré\\
+10 à 16 & Élevé\\
+17 à 25 & Critique\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Registre des risques évalués}
+Cinq risques principaux ont été évalués à partir des observations de l'audit dynamique~\cite{livrablesM3}. Le tableau~\ref{tab:risques} les relie aussi aux constats statiques qui en expliquent la cause technique.
+
+\begin{table}[H]
+\centering
+\caption{Registre initial des risques évalués}
+\label{tab:risques}
+\small
+\begin{tabular}{cL{4.4cm}L{3.9cm}cccl}
+\toprule
+\thead \textbf{ID} & \textbf{Risque} & \textbf{Constats liés} & \textbf{V} & \textbf{I} & \textbf{Score} & \textbf{Niveau}\\
+\midrule
+R1 & Interception des communications réseau & DAST-NET-03/05, SAST-NET-01/02 & 3 & 5 & 15 & \textcolor{ncred}{Élevé}\\
+R2 & Durée excessive des sessions & DAST-AUTH-06 & 3 & 4 & 12 & \textcolor{ncred}{Élevé}\\
+R3 & Stockage local de données sensibles en clair & DAST-STO-01, SAST-STO-01 & 2 & 4 & 8 & \textcolor{partorange}{Modéré}\\
+R4 & Exposition du contenu par les captures d'écran & DAST-STO-07, CT-STO-07, SAST-STO-02 & 3 & 3 & 9 & \textcolor{partorange}{Modéré}\\
+R5 & Écarts mineurs d'authentification et de permissions & DAST-AUTH-02, DAST-PLT-03 & 2 & 2 & 4 & \textcolor{okgreen}{Faible}\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Cartographie des risques}
+Afin de visualiser les priorités de traitement, les cinq risques évalués sont positionnés dans une matrice de vraisemblance et d'impact (figure~\ref{fig:matrice}).
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[cell/.style={minimum width=1.7cm,minimum height=0.95cm,draw=white,thick,font=\small}]
+\foreach \v in {1,...,5}{
+  \foreach \i in {1,...,5}{
+    \pgfmathtruncatemacro{\s}{\v*\i}
+    \ifnum\s<5 \def\c{okgreen!35}\else\ifnum\s<10 \def\c{partorange!35}\else\ifnum\s<17 \def\c{ncred!35}\else\def\c{ncred!70}\fi\fi\fi
+    \node[cell,fill=\c] at (\i*1.7,\v*0.95) {\s};
+  }
+  \node[font=\small] at (0.6,\v*0.95) {\v};
+}
+\foreach \i in {1,...,5} \node[font=\small] at (\i*1.7,0.25) {\i};
+\node[font=\small\bfseries,rotate=90] at (-0.1,2.85) {Vraisemblance};
+\node[font=\small\bfseries] at (5.1,-0.35) {Impact};
+\node[font=\scriptsize\bfseries,text=navy] at (3*1.7,3*0.95-0.27) {R4};
+\node[font=\scriptsize\bfseries,text=navy] at (4*1.7,3*0.95-0.27) {R2};
+\node[font=\scriptsize\bfseries,text=navy] at (5*1.7,3*0.95-0.27) {R1};
+\node[font=\scriptsize\bfseries,text=navy] at (4*1.7,2*0.95-0.27) {R3};
+\node[font=\scriptsize\bfseries,text=navy] at (2*1.7,2*0.95-0.27) {R5};
+\end{tikzpicture}
+\caption{Matrice de vraisemblance et d'impact des risques}
+\label{fig:matrice}
+\end{figure}
+
+La cartographie montre que les risques R1 et R2 nécessitent un traitement prioritaire. En effet, une protection insuffisante des communications peut être aggravée par une durée de session importante : un jeton intercepté resterait utilisable jusqu'à 180 jours. Ces deux faiblesses peuvent donc se renforcer mutuellement.
+
+\section{Risques complémentaires issus du SAST}
+La consolidation des résultats statiques a permis d'identifier trois situations complémentaires devant être intégrées au suivi des risques.
+
+\begin{table}[H]
+\centering
+\caption{Risques complémentaires proposés}
+\begin{tabular}{cL{6.2cm}L{3.8cm}L{2.2cm}}
+\toprule
+\thead \textbf{ID} & \textbf{Risque proposé} & \textbf{Constats liés} & \textbf{Statut}\\
+\midrule
+R6 & Vulnérabilités des dépendances et risque de confusion de paquets & SAST-DEP-01/02 & À évaluer\\
+R7 & Gestion insuffisamment sécurisée des liens profonds & SAST-PLT-01, DAST-PLT-02 & À confirmer\\
+R8 & Faiblesses potentielles de la chaîne de construction et de signature & SAST-RES-01, DAST-RES-01 & À évaluer\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Ces éléments sont traités comme des propositions complémentaires. Leur cotation définitive nécessite une validation et, lorsque nécessaire, des tests supplémentaires. Ils ne sont donc pas intégrés à la cartographie des cinq risques déjà évalués.
+
+\section{Plan d'action correctif}
+Le plan d'action permet de transformer les résultats de l'audit en mesures concrètes de réduction des risques.
+
+\begin{table}[H]
+\centering
+\caption{Plan d'action correctif proposé}
+\begin{tabular}{cL{6.6cm}L{3cm}L{1.6cm}L{1.4cm}}
+\toprule
+\thead \textbf{ID} & \textbf{Action corrective} & \textbf{Responsable proposé} & \textbf{Priorité} & \textbf{Statut}\\
+\midrule
+R1 & Imposer HTTPS en désactivant le trafic en clair, retirer la confiance aux AC utilisateur, supprimer les replis non maîtrisés vers HTTP et évaluer l'épinglage. & Éditeur / Administrateur & Haute & Ouvert\\
+R2 & Réduire la durée des sessions, mettre en place une expiration adaptée et activer la MFA. & Administrateur serveur & Haute & Ouvert\\
+R3 & Renforcer le chiffrement des données locales et la protection des jetons. & Éditeur & Moyenne & Ouvert\\
+R4 & Activer une protection adaptée des écrans sensibles et sensibiliser les utilisateurs. & Éditeur / Direction & Moyenne & Ouvert\\
+R5 & Améliorer l'uniformité des réponses d'authentification et la gestion des permissions. & Éditeur & Basse & Ouvert\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Actions complémentaires}
+Pour les constats statiques nécessitant un suivi, les mesures suivantes sont également proposées :
+\begin{itemize}
+\item Mettre à jour les dépendances affectées et intégrer un contrôle régulier des vulnérabilités dans la chaîne d'intégration continue.
+\item Renforcer la validation des liens profonds et demander une confirmation avant l'ajout d'un serveur inconnu.
+\item Sécuriser le processus de construction et éviter les configurations de signature inadaptées à une distribution de production.
+\end{itemize}
+
+\section{Vérification des actions correctives}
+Une action corrective ne doit être considérée comme clôturée qu'après une vérification permettant de démontrer son efficacité.
+
+\begin{table}[H]
+\centering
+\caption{Critères de validation proposés}
+\begin{tabular}{cL{5.8cm}L{6.8cm}}
+\toprule
+\thead \textbf{Risque} & \textbf{Vérification proposée} & \textbf{Résultat attendu}\\
+\midrule
+R1 & Rejouer DAST-NET-03 et DAST-NET-05, et tester le repli HTTPS vers HTTP. & Refus de HTTP et validation TLS adaptée au déploiement.\\
+R2 & Vérifier la configuration des sessions et de la MFA (DAST-AUTH-06). & Durée maîtrisée et authentification renforcée.\\
+R3 & Inspecter à nouveau les données locales (DAST-STO-01). & Données sensibles non lisibles en clair dans le scénario retenu.\\
+R4 & Rejouer le test de capture d'écran (DAST-STO-07). & Contenu sensible protégé selon la politique retenue.\\
+R5 & Vérifier les réponses d'authentification et les permissions. & Réduction des écarts observés.\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Ces vérifications représentent des contre-tests proposés. À l'exception du contre-test anti-capture documenté, elles n'ont pas été exécutées après correction dans le cadre des résultats disponibles. Le contre-test anti-capture n'a pas permis d'obtenir la protection attendue dans la configuration de laboratoire. Les risques et actions restent donc ouverts.
+
+% ======================= CHAPITRE 8 =======================
+\chapter{Discussion et bilan global}
+
+\section{Complémentarité des audits}
+L'un des principaux intérêts de cette étude réside dans le rapprochement des analyses statique et dynamique. L'analyse statique permet d'identifier les causes potentielles d'une faiblesse dans le code, tandis que l'analyse dynamique permet d'en observer les manifestations concrètes.
+
+\begin{table}[H]
+\centering
+\caption{Rapprochement des observations SAST et DAST}
+\begin{tabular}{L{2.8cm}L{3.2cm}L{8cm}}
+\toprule
+\thead \textbf{Constat SAST} & \textbf{Test DAST} & \textbf{Conclusion}\\
+\midrule
+SAST-NET-01 & DAST-NET-03, NET-05 & Configuration réseau corroborée par les tests dynamiques.\\
+SAST-NET-02 & DAST-NET-03 & HTTP accepté ; repli automatique à confirmer spécifiquement.\\
+SAST-STO-01 & DAST-STO-01 & Protection partielle du stockage confirmée.\\
+SAST-STO-02 & DAST-STO-07, CT-STO-07 & Absence de protection anti-capture dans la configuration étudiée.\\
+SAST-STO-03 & DAST-STO-02 & Absence des secrets recherchés dans les journaux examinés.\\
+SAST-PLT-01 & DAST-PLT-02 & Risque statique identifié, mais impact dynamique non confirmé.\\
+SAST-PLT-03 & DAST-PLT-01 & Composants exportés attendus, confirmés en exécution.\\
+SAST-RES-01 & DAST-RES-01 & APK testé non débogable et distribué non signé (signature à la charge du déployeur) ; build de production non audité.\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+La mise en relation des observations contribue à améliorer la fiabilité de l'audit. Elle permet également de distinguer les faiblesses confirmées des risques nécessitant des investigations supplémentaires.
+
+\section{Indicateurs globaux du projet}
+Les 36 entrées consolidées ne correspondent pas à 36 vulnérabilités distinctes. Elles comprennent des tests positifs, des observations partielles, des faux positifs écartés et des constats communs aux deux méthodes d'analyse.
+
+\begin{table}[H]
+\centering
+\caption{Principaux indicateurs du projet}
+\begin{tabular}{L{10cm}r}
+\toprule
+\thead \textbf{Indicateur} & \textbf{Valeur}\\
+\midrule
+Alertes brutes des outils SAST examinées & $\approx$ 1\,200\\
+Constats statiques documentés & 13\\
+Entrées dynamiques et contre-test & 23\\
+Entrées consolidées SAST et DAST & 36\\
+Dépendances d'exécution inventoriées & 100\\
+Dépendances de développement inventoriées & 55\\
+Alertes npm audit & 51\\
+Alertes detect-secrets examinées & 103\\
+Actifs informationnels recensés & 12\\
+Risques initialement évalués & 5\\
+Risques complémentaires proposés & 3\\
+Critères des articles 4 à 10 documentés & 100\\
+Mesures de l'annexe A analysées & 114\\
+Mesures de l'annexe A notées & 8\\
+Couverture de notation ISO & 7,02~\%\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Points forts identifiés}
+Plusieurs mécanismes ont présenté des résultats satisfaisants dans le périmètre étudié :
+\begin{itemize}
+\item Le rejet de plusieurs catégories de certificats TLS invalides.
+\item Le verrouillage après des tentatives répétées d'authentification.
+\item L'invalidation des jetons après déconnexion.
+\item Le contrôle des accès aux ressources privées.
+\item L'exclusion des sauvegardes applicatives Android.
+\item La purge des données recherchées après déconnexion.
+\item L'absence de secrets exploitables confirmés dans les parties du code examinées.
+\end{itemize}
+
+\section{Principaux axes d'amélioration}
+Les résultats mettent en évidence quatre axes prioritaires :
+\begin{enumerate}
+\item Renforcer la protection des communications entre le client mobile et le serveur.
+\item Améliorer la maîtrise du cycle de vie des sessions et des informations d'authentification.
+\item Renforcer la protection des données stockées et affichées sur l'appareil.
+\item Mettre en place un suivi régulier des vulnérabilités liées aux dépendances.
+\end{enumerate}
+Ces axes concernent à la fois les choix de développement, la configuration du serveur et les conditions de déploiement de l'application.
+
+\section{Limites de l'audit}
+Plusieurs limites doivent être prises en compte lors de l'interprétation des résultats.
+
+Premièrement, l'étude concerne une version précise de Mattermost Mobile sur Android. Les résultats ne peuvent donc pas être généralisés à toutes les versions ou à la plateforme iOS.
+
+Deuxièmement, le serveur utilisé ne disposait pas de licence Enterprise. Certaines protections n'ont ainsi pas pu être vérifiées dans une configuration disposant de cette licence.
+
+Troisièmement, certaines observations statiques, notamment la gestion des liens profonds et le repli automatique vers HTTP, nécessitent encore des scénarios dynamiques spécifiques.
+
+Quatrièmement, les règles Semgrep utilisées proviennent du dépôt communautaire, le registre habituel n'ayant pas été accessible lors de l'analyse. La couverture des outils statiques ne peut donc pas être considérée comme exhaustive.
+
+Cinquièmement, l'évaluation ISO repose sur les informations accessibles à l'équipe. Les politiques internes, les procédures organisationnelles et le fonctionnement complet du SMSI de Mattermost ne sont pas disponibles.
+
+Enfin, les mesures correctives proposées n'ont pas été implémentées dans une nouvelle version de l'application. Leur efficacité reste donc à confirmer lors d'une future campagne de vérification.
+
+% ======================= CONCLUSION =======================
+\chapter*{Conclusion générale}
+\addcontentsline{toc}{chapter}{Conclusion générale}
+Ce projet nous a permis d'étudier la sécurité d'une application mobile React Native à travers une démarche associant analyse technique, gouvernance et gestion des risques.
+
+L'audit de Mattermost Mobile a mis en évidence plusieurs mécanismes de protection satisfaisants, notamment dans le contrôle des accès, la révocation des sessions et la gestion des données après déconnexion.
+
+Cependant, des faiblesses ont également été relevées dans la protection des communications, la durée des sessions, le stockage local et certaines dépendances logicielles. Les deux risques prioritaires, l'interception du trafic (R1) et la durée excessive des sessions (R2), se renforcent mutuellement et doivent être traités en premier.
+
+La confrontation des résultats statiques et dynamiques a permis de mieux comprendre les causes et les conséquences de ces écarts. Elle a également montré l'importance de la validation manuelle des alertes et de la conservation de preuves reproductibles.
+
+L'intégration des résultats dans la grille \isoed{2013} a apporté une dimension complémentaire à l'audit. Elle a permis de relier les observations techniques aux actifs concernés, aux contrôles pertinents et aux actions de traitement proposées.
+
+Les limites de cette évaluation montrent également qu'un audit applicatif ne suffit pas à déterminer la conformité globale du système de management de la sécurité d'une organisation.
+
+Cette expérience nous a permis de comprendre que la sécurité d'une application ne dépend pas uniquement de la qualité du code. Elle dépend également de la configuration, des conditions de déploiement, de la gestion des risques et du suivi des mesures de protection.
+
+Comme perspectives, il serait intéressant d'implémenter les corrections prioritaires, de réaliser une nouvelle campagne de tests, notamment les contre-tests du repli HTTP et des liens profonds, et de comparer les résultats obtenus avant et après remédiation.
+
+% ======================= BIBLIOGRAPHIE =======================
+\renewcommand{\bibname}{Références bibliographiques}
+\begin{thebibliography}{99}
+\addcontentsline{toc}{chapter}{Références bibliographiques}
+\bibitem{iso2013} ISO/IEC, \emph{ISO/IEC 27001:2013 -- Information technology -- Security techniques -- Information security management systems -- Requirements}, 2013.
+\bibitem{iso2022} ISO/IEC, \emph{ISO/IEC 27001:2022 -- Information security, cybersecurity and privacy protection -- Information security management systems -- Requirements}, 2022. \url{https://www.iso.org/standard/27001}
+\bibitem{masvs} OWASP Foundation, \emph{Mobile Application Security Verification Standard}. \url{https://mas.owasp.org/MASVS/}
+\bibitem{mastg} OWASP Foundation, \emph{Mobile Application Security Testing Guide}. \url{https://mas.owasp.org/MASTG/}
+\bibitem{rn} React Native, \emph{Security Documentation}. \url{https://reactnative.dev/docs/security}
+\bibitem{mmsrc} Mattermost, \emph{Mattermost Mobile -- Source Code}. \url{https://github.com/mattermost/mattermost-mobile}
+\bibitem{nsc} Android Developers, \emph{Network Security Configuration}. \url{https://developer.android.com/privacy-and-security/security-config}
+\bibitem{semgrep} Semgrep, \emph{Semgrep Documentation}. \url{https://semgrep.dev/docs/}
+\bibitem{mobsfscan} MobSF, \emph{mobsfscan}. \url{https://github.com/MobSF/mobsfscan}
+\bibitem{npmaudit} npm, \emph{npm audit Documentation}. \url{https://docs.npmjs.com/cli/commands/npm-audit}
+\bibitem{detectsecrets} Yelp, \emph{detect-secrets}. \url{https://github.com/Yelp/detect-secrets}
+\bibitem{mitmproxy} mitmproxy, \emph{mitmproxy Documentation}. \url{https://docs.mitmproxy.org/}
+\bibitem{grille} Pr. Abdelhadi Zineddine, \emph{Guide d'auto-diagnostic ISO/IEC 27001:2013}, support pédagogique du module Compliance et Gouvernance International.
+\bibitem{plan} Équipe du projet, \emph{Plan opérationnel d'audit React Native -- 3 semaines}, ENSA Béni Mellal, 2026.
+\bibitem{depot} Tifardine, I., Elaali, N. et Laalaoui Rachidi, I., \emph{Dépôt du projet d'audit de sécurité React Native}, 2026. \url{https://github.com/IsmailLalaoui42/PLAN-OP-RATIONNEL-D-AUDIT-React-Native}
+\bibitem{livrablesM2} Elaali, N., \emph{Livrables de l'audit statique de Mattermost Mobile}, dossier \texttt{Membre2\_Audit\_Statique}, 18 novembre 2026 (preuve SAST-STO-01 restaurée le 7 décembre 2026).
+\bibitem{livrablesM3} Laalaoui Rachidi, I., \emph{Livrables de l'audit dynamique et registre des risques}, dossier \texttt{Membre3\_Audit\_Dynamique}, 18 novembre 2026.
+\bibitem{livrablesM1} Tifardine, I., \emph{Livrables de conformité ISO/IEC 27001 et gouvernance}, contribution GitHub, pull request n\textsuperscript{o}~2, 6 décembre 2026.
+\end{thebibliography}
+
+% ======================= ANNEXES =======================
+\appendix
+\chapter{Organisation des livrables}
+Les résultats détaillés, les preuves et les fichiers d'évaluation sont disponibles dans les contributions des trois membres au dépôt GitHub du projet~\cite{depot}. Le fichier \texttt{README.md} à la racine du dépôt fait correspondre chaque livrable demandé par le plan opérationnel au fichier qui le contient.
+
+\section{Livrables du membre 1}
+\begin{itemize}
+\item Charte d'audit.
+\item Inventaire des actifs informationnels.
+\item Matrice de correspondance ISO.
+\item Index des preuves.
+\item Grille ISO 27001 renseignée.
+\item Registre consolidé des constats.
+\item Registre des risques et plan d'action.
+\item Synthèse de conformité.
+\item Déclaration d'applicabilité pédagogique.
+\item Tableau de bord de conformité.
+\item Diapositives 1 à 3 de la soutenance et script.
+\end{itemize}
+
+\section{Livrables du membre 2}
+\begin{itemize}
+\item Inventaire du code et des dépendances.
+\item Résultats bruts des outils SAST.
+\item Registre des 13 constats statiques.
+\item Extraits de code et preuves documentées, avec leur manifeste SHA-256.
+\item Scripts de génération des preuves et des résultats.
+\item Diapositives 4 et 5 de la soutenance et script.
+\end{itemize}
+
+\section{Livrables du membre 3}
+\begin{itemize}
+\item Configuration du laboratoire.
+\item Journal des tests dynamiques.
+\item Captures d'écran et journaux d'exécution.
+\item Registre des risques.
+\item Plan correctif.
+\item Tableau de bord de l'audit dynamique.
+\item Note d'intégrité du manifeste et script de vérification.
+\item Diapositives 6 à 8 de la soutenance et script.
+\end{itemize}
+
+\chapter{Traçabilité et sources des preuves}
+\begin{table}[H]
+\centering
+\caption{Localisation des principales preuves}
+\begin{tabular}{L{3.2cm}L{10.8cm}}
+\toprule
+\thead \textbf{Référence} & \textbf{Fichier ou dossier source}\\
+\midrule
+SAST-NET-01 & \texttt{Membre2\_Audit\_Statique/04\_Preuves/SAST-NET-01/}\\
+SAST-NET-02 & \texttt{Membre2\_Audit\_Statique/04\_Preuves/SAST-NET-02/}\\
+SAST-STO-01 & \texttt{Membre2\_Audit\_Statique/04\_Preuves/SAST-STO-01/}\\
+SAST-STO-02 & \texttt{Membre2\_Audit\_Statique/04\_Preuves/SAST-STO-02/}\\
+SAST-DEP-01 & \texttt{Membre2\_Audit\_Statique/04\_Preuves/SAST-DEP-01/}\\
+DAST-NET-03 & \texttt{Membre3\_Audit\_Dynamique/04\_Preuves/DAST-NET-03/}\\
+DAST-NET-04 & \texttt{Membre3\_Audit\_Dynamique/04\_Preuves/DAST-NET-04/}\\
+DAST-AUTH-04 & \texttt{Membre3\_Audit\_Dynamique/04\_Preuves/DAST-AUTH-04/}\\
+DAST-STO-01 & \texttt{Membre3\_Audit\_Dynamique/04\_Preuves/DAST-STO-01/}\\
+DAST-STO-07 & \texttt{Membre3\_Audit\_Dynamique/04\_Preuves/DAST-STO-07/}\\
+CT-STO-07 & \texttt{Membre3\_Audit\_Dynamique/04\_Preuves/CT-STO-07/}\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Les manifestes de preuves (\texttt{MANIFEST.csv}) et le registre consolidé permettent de retrouver les éléments associés à chaque observation.
+
+La preuve statique \texttt{SAST-STO-01/01\_jeton\_keystore.txt}, absente lors de la première consolidation parce qu'une règle du fichier \texttt{.gitignore} l'excluait, a été régénérée depuis le tag \texttt{v2.46.0}. Son empreinte SHA-256 est identique à celle inscrite dans le manifeste d'origine.
+
+Pour les preuves dynamiques, la vérification du manifeste a montré que 50 fichiers sont identiques à leur capture et que 20 ont été réécrits après le calcul de leur empreinte (réexécution du script de capture ou masquage des secrets). Leur empreinte d'origine est conservée et l'empreinte actuelle est ajoutée dans une colonne distincte, avec un état d'intégrité pour chaque ligne. Le détail figure dans le fichier \nolinkurl{Membre3_Audit_Dynamique/04_Preuves/NOTE_INTEGRITE.md}.
+
+\section{Accès au dépôt du projet}
+Dépôt GitHub du projet : \url{https://github.com/IsmailLalaoui42/PLAN-OP-RATIONNEL-D-AUDIT-React-Native}
+
+\end{document}

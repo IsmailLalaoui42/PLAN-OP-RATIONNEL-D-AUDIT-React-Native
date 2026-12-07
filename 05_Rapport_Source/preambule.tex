@@ -1,0 +1,83 @@
+% Préambule — Rapport d'audit React Native (compiler avec XeLaTeX)
+\usepackage{fontspec}
+\usepackage{polyglossia}
+\setdefaultlanguage{french}
+\setotherlanguage{english}
+\usepackage[a4paper,top=2.5cm,bottom=2.5cm,left=2.5cm,right=2.5cm,headheight=15pt]{geometry}
+\usepackage{xcolor}
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{longtable}
+\usepackage{multirow}
+\usepackage{colortbl}
+\usepackage[font=small,labelfont=bf,labelsep=endash]{caption}
+\usepackage{titlesec}
+\usepackage{fancyhdr}
+\usepackage{enumitem}
+\usepackage{amsmath}
+\usepackage[most]{tcolorbox}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,shapes.geometric,fit}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\usepackage{fancyvrb}
+\usepackage[hidelinks]{hyperref}
+\usepackage{xurl}
+
+% Couleurs
+\definecolor{navy}{HTML}{1F3A5F}
+\definecolor{teal}{HTML}{2A8C9E}
+\definecolor{headbg}{HTML}{EAF2F8}
+\definecolor{okgreen}{HTML}{2E8B57}
+\definecolor{partorange}{HTML}{C8811A}
+\definecolor{ncred}{HTML}{C0392B}
+\definecolor{grisclair}{HTML}{F4F6F8}
+
+% Typographie française
+\setlist[itemize]{label=---,leftmargin=2em,itemsep=2pt}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt}
+\renewcommand{\arraystretch}{1.25}
+\gappto\captionsfrench{\renewcommand{\tablename}{Tableau}\renewcommand{\listtablename}{Liste des tableaux}}
+
+% ISO sans espace parasite avant le deux-points
+\newcommand{\isoed}[1]{\textenglish{ISO/IEC~27001:#1}}
+
+% Statuts colorés
+\newcommand{\conf}{\textcolor{okgreen}{\textbf{Conforme}}}
+\newcommand{\partiel}{\textcolor{partorange}{\textbf{Partiel}}}
+\newcommand{\nc}{\textcolor{ncred}{\textbf{Non conforme}}}
+\newcommand{\ncac}{\textcolor{ncred}{\textbf{Non conforme}}\newline\textcolor{partorange}{\small (à confirmer)}}
+\newcommand{\averif}{\textcolor{partorange}{\textbf{À vérifier}}}
+\newcommand{\refs}[1]{\textbf{Références :} #1}
+
+% Titres
+\titleformat{\chapter}[display]{\normalfont\color{navy}\bfseries}{\Large\chaptertitlename~\thechapter}{8pt}{\LARGE}
+\titlespacing*{\chapter}{0pt}{20pt}{25pt}
+\titleformat{\section}{\normalfont\Large\bfseries\color{navy}}{\thesection}{1em}{}
+\titleformat{\subsection}{\normalfont\large\bfseries\color{teal}}{\thesubsection}{1em}{}
+\titleformat{\subsubsection}{\normalfont\normalsize\bfseries\color{teal}}{\thesubsubsection}{1em}{}
+
+% En-têtes
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small Audit de sécurité React Native}
+\fancyhead[R]{\small \isoed{2013}}
+\fancyfoot[C]{\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\footrulewidth}{0.4pt}
+\fancypagestyle{plain}{\fancyhf{}\fancyfoot[C]{\thepage}\renewcommand{\headrulewidth}{0pt}\renewcommand{\footrulewidth}{0.4pt}}
+
+% Tableaux
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\newcommand{\thead}{\rowcolor{headbg}}
+
+% Encadré
+\newtcolorbox{important}{colback=headbg,colframe=teal,boxrule=0.8pt,arc=2pt,left=6pt,right=6pt,top=4pt,bottom=4pt}
+
+% Extraits de code
+\DefineVerbatimEnvironment{code}{Verbatim}{fontsize=\small,frame=leftline,framerule=2pt,rulecolor=\color{teal},xleftmargin=1em,framesep=8pt}
