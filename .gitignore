@@ -4,6 +4,8 @@
 *.jks
 *.keystore
 *keystore*
+# Exception : preuve SAST (extrait de code public, aucun secret)
+!Membre2_Audit_Statique/04_Preuves/SAST-STO-01/01_jeton_keystore.txt
 **/comptes_test.local.env
 
 # PKI de labo (régénérable via lab/scripts/gen_pki.py)
