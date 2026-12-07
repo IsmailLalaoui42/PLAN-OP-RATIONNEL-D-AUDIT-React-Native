@@ -9,6 +9,8 @@ Cible : **Mattermost Mobile 2.46.0 (build 835)**, tag `v2.46.0`, commit `655df13
 | `outils_bruts/` | Sorties brutes de Semgrep, mobsfscan, npm audit et detect-secrets (les empreintes de secrets sont retirées) |
 | `livrables/donnees_sast.json` | 13 constats au même format que `donnees_audit.json` du Membre 3, avec un champ `cause_dast` qui renvoie au test dynamique lié |
 | `scripts/` | `ev.py` (régénère les preuves), `constats.py` (régénère le JSON) |
+| `12_Soutenance_Membre2.pdf` | Diapositives 4–5 de la soutenance : méthode, tri des alertes et trois constats prouvés |
+| `12_Script_Soutenance.md` | Proposition de prise de parole (environ 3 min) |
 
 ## Reproduire
 
